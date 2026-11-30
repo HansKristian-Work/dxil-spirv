@@ -267,24 +267,54 @@ static bool instruction_is_fast_math(const llvm::ConstantExpr *)
 	return false;
 }
 
-static bool instruction_is_undefined_value(const llvm::Value *value)
+static bool instruction_is_undefined_value_recursive(const llvm::Value *value, uint32_t depth,
+                                                     UnorderedSet<const llvm::Value *> &memoized_undef,
+                                                     UnorderedSet<const llvm::Value *> &visited)
 {
 	if (llvm::isa<llvm::UndefValue>(value))
-	{
 		return true;
-	}
-	else if (const auto *cexpr = llvm::dyn_cast<llvm::ConstantExpr>(value))
+
+	if (depth > 64)
+		return false;
+
+	depth++;
+
+	const auto *cexpr = llvm::dyn_cast<llvm::ConstantExpr>(value);
+	const auto *expr = llvm::dyn_cast<llvm::BinaryOperator>(value);
+
+	if (cexpr || expr)
 	{
-		return instruction_is_undefined_value(cexpr->getOperand(0)) &&
-		       instruction_is_undefined_value(cexpr->getOperand(1));
-	}
-	else if (const auto *expr = llvm::dyn_cast<llvm::BinaryOperator>(value))
-	{
-		return instruction_is_undefined_value(expr->getOperand(0)) &&
-		       instruction_is_undefined_value(expr->getOperand(1));
+		if (has_element(visited, value))
+			return memoized_undef.count(value) != 0;
+		visited.insert(value);
+
+		bool ret;
+
+		if (cexpr)
+		{
+			ret = instruction_is_undefined_value_recursive(cexpr->getOperand(0), depth, memoized_undef, visited) &&
+			      instruction_is_undefined_value_recursive(cexpr->getOperand(1), depth, memoized_undef, visited);
+		}
+		else
+		{
+			ret = instruction_is_undefined_value_recursive(expr->getOperand(0), depth, memoized_undef, visited) &&
+			      instruction_is_undefined_value_recursive(expr->getOperand(1), depth, memoized_undef, visited);
+		}
+
+		if (ret)
+			memoized_undef.insert(value);
+		return ret;
 	}
 	else
+	{
 		return false;
+	}
+}
+
+static bool instruction_is_undefined_value(const llvm::Value *value)
+{
+	UnorderedSet<const llvm::Value *> memoized_undef, visited;
+	return instruction_is_undefined_value_recursive(value, 0, memoized_undef, visited);
 }
 
 template <typename T>

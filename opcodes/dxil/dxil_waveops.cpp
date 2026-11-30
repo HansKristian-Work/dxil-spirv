@@ -255,7 +255,10 @@ bool emit_wave_ballot_instruction(Converter::Impl &impl, const llvm::CallInst *i
 	return true;
 }
 
-bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *value)
+static bool value_is_statically_wave_uniform_recursive(Converter::Impl &impl, const llvm::Value *value,
+                                                       uint32_t depth,
+                                                       UnorderedSet<const llvm::Value *> &memoized_uniform,
+                                                       UnorderedSet<const llvm::Value *> &visited)
 {
 	// A surprising amount of shaders try to broadcast a value that is provably wave-uniform already.
 	// Just forward this directly ...
@@ -264,14 +267,30 @@ bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *
 	// not be wave uniform. We might end up promoting an undef value to not undef, but that is fine, since undef is ...
 	// well, undef.
 
+	if (visited.count(value))
+		return memoized_uniform.count(value) != 0;
+
+	depth++;
+	if (depth > 64)
+		return false;
+
+	auto *orig_value = value;
+	visited.insert(value);
+
 	if (const auto *unary = llvm::dyn_cast<llvm::UnaryOperator>(value))
 	{
-		return value_is_statically_wave_uniform(impl, unary->getOperand(0));
+		bool ret = value_is_statically_wave_uniform_recursive(impl, unary->getOperand(0), depth, memoized_uniform, visited);
+		if (ret)
+			memoized_uniform.insert(value);
+		return ret;
 	}
 	else if (const auto *binary = llvm::dyn_cast<llvm::BinaryOperator>(value))
 	{
-		return value_is_statically_wave_uniform(impl, binary->getOperand(0)) &&
-		       value_is_statically_wave_uniform(impl, binary->getOperand(1));
+		bool ret = value_is_statically_wave_uniform_recursive(impl, binary->getOperand(0), depth, memoized_uniform, visited) &&
+		           value_is_statically_wave_uniform_recursive(impl, binary->getOperand(1), depth, memoized_uniform, visited);
+		if (ret)
+			memoized_uniform.insert(value);
+		return ret;
 	}
 
 	if (value_is_dx_op_instrinsic(value, DXIL::Op::AnnotateNodeHandle))
@@ -290,8 +309,21 @@ bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *
 	if (const auto *extract = llvm::dyn_cast<llvm::ExtractValueInst>(value))
 		value = extract->getAggregateOperand();
 
+	const auto accept_visit = [&](const llvm::Value *v)
+	{
+		memoized_uniform.insert(orig_value);
+		if (v != orig_value)
+		{
+			visited.insert(v);
+			memoized_uniform.insert(v);
+		}
+	};
+
 	if (llvm::isa<llvm::Constant>(value))
+	{
+		accept_visit(value);
 		return true;
+	}
 
 	if (value_is_dx_op_instrinsic(value, DXIL::Op::WaveActiveOp) ||
 	    value_is_dx_op_instrinsic(value, DXIL::Op::WaveActiveAllEqual) ||
@@ -304,6 +336,7 @@ bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *
 	    value_is_dx_op_instrinsic(value, DXIL::Op::AllocateRayQuery2) ||
 	    value_is_dx_op_instrinsic(value, DXIL::Op::GroupId))
 	{
+		accept_visit(value);
 		return true;
 	}
 
@@ -312,8 +345,11 @@ bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *
 	    value_is_dx_op_instrinsic(value, DXIL::Op::CBufferLoad))
 	{
 		auto *call_op = llvm::cast<llvm::CallInst>(value);
-		return value_is_statically_wave_uniform(impl, call_op->getOperand(2)) &&
-		       resource_handle_is_uniform_readonly_descriptor(impl, call_op->getOperand(1));
+		bool ret = value_is_statically_wave_uniform_recursive(impl, call_op->getOperand(2), depth, memoized_uniform, visited) &&
+		           resource_handle_is_uniform_readonly_descriptor(impl, call_op->getOperand(1));
+		if (ret)
+			accept_visit(value);
+		return ret;
 	}
 	else if (value_is_dx_op_instrinsic(value, DXIL::Op::BufferLoad) ||
 	         value_is_dx_op_instrinsic(value, DXIL::Op::RawBufferLoad))
@@ -321,12 +357,21 @@ bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *
 		auto *call_op = llvm::cast<llvm::CallInst>(value);
 
 		// For byte-address-buffers, arg 3 will be undef and treated as wave uniform (it's a constant).
-		return value_is_statically_wave_uniform(impl, call_op->getOperand(2)) &&
-		       value_is_statically_wave_uniform(impl, call_op->getOperand(3)) &&
-		       resource_handle_is_uniform_readonly_descriptor(impl, call_op->getOperand(1));
+		bool ret = value_is_statically_wave_uniform_recursive(impl, call_op->getOperand(2), depth, memoized_uniform, visited) &&
+		           value_is_statically_wave_uniform_recursive(impl, call_op->getOperand(3), depth, memoized_uniform, visited) &&
+		           resource_handle_is_uniform_readonly_descriptor(impl, call_op->getOperand(1));
+		if (ret)
+			accept_visit(value);
+		return ret;
 	}
 
 	return false;
+}
+
+bool value_is_statically_wave_uniform(Converter::Impl &impl, const llvm::Value *value)
+{
+	UnorderedSet<const llvm::Value *> memoized_uniform, visited;
+	return value_is_statically_wave_uniform_recursive(impl, value, 0, memoized_uniform, visited);
 }
 
 static bool value_depends_on_dxil_op(
