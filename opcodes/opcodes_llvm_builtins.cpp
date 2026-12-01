@@ -1582,6 +1582,9 @@ static spv::Id build_constant_getelementptr(Converter::Impl &impl, const llvm::C
 
 	auto *elem_index = cexpr->getOperand(1);
 
+	// This one must be constant 0, but it's possible for DXC to pass through complete bogus in some rare cases.
+	// These are statically out of bounds, so treat them as such.
+
 	// This one must be constant 0, ignore it.
 	if (!llvm::isa<llvm::ConstantInt>(elem_index))
 	{
@@ -1589,11 +1592,12 @@ static spv::Id build_constant_getelementptr(Converter::Impl &impl, const llvm::C
 		return 0;
 	}
 
+	// Due to what looks like buggy validation, DXC can pass through too large indices into global statics.
+	// The initial GEP value is wrapped around. Treat this as statically OOB and return 0 or mask writes if it comes up.
+	// In emit_cast_instruction_impl, we treat pointer-to-array casts to pointer-to-value as always accessing
+	// the first element.
 	if (llvm::cast<llvm::ConstantInt>(elem_index)->getUniqueInteger().getZExtValue() != 0)
-	{
-		LOGE("First GetElementPtr operand is not constant 0.\n");
-		return 0;
-	}
+		return UINT32_MAX;
 
 	unsigned num_operands = cexpr->getNumOperands();
 	for (uint32_t i = 2; i < num_operands; i++)
@@ -1795,10 +1799,14 @@ bool emit_getelementptr_instruction(Converter::Impl &impl, const llvm::GetElemen
 		return false;
 	}
 
+	// Due to what looks like buggy validation, DXC can pass through too large indices into global statics.
+	// The initial GEP value is wrapped around. Treat this as statically OOB and return 0 or mask writes if it comes up.
+	// In emit_cast_instruction_impl, we treat pointer-to-array casts to pointer-to-value as always accessing
+	// the first element.
 	if (llvm::cast<llvm::ConstantInt>(elem_index)->getUniqueInteger().getZExtValue() != 0)
 	{
-		LOGE("First GetElementPtr operand is not constant 0.\n");
-		return false;
+		impl.rewrite_value(instruction, UINT32_MAX);
+		return true;
 	}
 
 	unsigned num_operands = instruction->getNumOperands();
@@ -1957,7 +1965,15 @@ bool emit_load_instruction(Converter::Impl &impl, const llvm::LoadInst *instruct
 		return true;
 
 	// We need to get the ID here as the constexpr chain could set our type.
-	spv::Id value_id = impl.get_id_for_value(instruction->getPointerOperand());
+	spv::Id load_ptr_id = impl.get_id_for_value(instruction->getPointerOperand());
+
+	// Bogus OOB access.
+	if (load_ptr_id == UINT32_MAX)
+	{
+		impl.rewrite_value(instruction,
+			impl.builder().makeNullConstant(impl.get_type_id(instruction->getType())));
+		return true;
+	}
 
 	spv::Id remapped_type_id = resolve_llvm_actual_value_type(impl, nullptr,
 	                                                          instruction->getPointerOperand(), 0);
@@ -1971,7 +1987,7 @@ bool emit_load_instruction(Converter::Impl &impl, const llvm::LoadInst *instruct
 		bool auto_visibility = addr_space == DXIL::AddressSpace::GroupShared;
 
 		Operation *load_op = impl.allocate(spv::OpLoad, remapped_type_id);
-		load_op->add_id(value_id);
+		load_op->add_id(load_ptr_id);
 		add_vkmm_access_qualifiers(impl, load_op, { non_private, auto_visibility, spv::ScopeWorkgroup });
 		impl.add(load_op);
 
@@ -1986,7 +2002,7 @@ bool emit_load_instruction(Converter::Impl &impl, const llvm::LoadInst *instruct
 	{
 		auto robust_itr = impl.handle_to_robustness.find(instruction->getPointerOperand());
 		Operation *op = impl.allocate(robust_itr != impl.handle_to_robustness.end() ? spv::PseudoOpMaskedLoad : spv::OpLoad, instruction);
-		op->add_id(value_id);
+		op->add_id(load_ptr_id);
 
 		if (needs_group_shared_auto_barrier(impl, instruction->getPointerOperand()))
 			op->flags |= Operation::AutoGroupSharedBarrier;
@@ -2064,8 +2080,14 @@ bool emit_store_instruction(Converter::Impl &impl, const llvm::StoreInst *instru
 	if (needs_group_shared_auto_barrier(impl, instruction->getOperand(1)))
 		op->flags |= Operation::AutoGroupSharedBarrier;
 
+	spv::Id ptr_id = impl.get_id_for_value(instruction->getOperand(1));
+
+	// Bogus OOB access. Just drop it.
+	if (ptr_id == UINT32_MAX)
+		return true;
+
 	// We need to get the ID here as the constexpr chain could set our type.
-	op->add_id(impl.get_id_for_value(instruction->getOperand(1)));
+	op->add_id(ptr_id);
 
 	spv::Id remapped_type_id = resolve_llvm_actual_value_type(impl, nullptr, instruction->getOperand(1), 0);
 
@@ -2493,7 +2515,14 @@ bool emit_cmpxchg_instruction(Converter::Impl &impl, const llvm::AtomicCmpXchgIn
 	if (needs_group_shared_auto_barrier(impl, instruction->getPointerOperand()))
 		atomic_op->flags |= Operation::AutoGroupSharedBarrier;
 
-	atomic_op->add_id(impl.get_id_for_value(instruction->getPointerOperand()));
+	spv::Id ptr_id = impl.get_id_for_value(instruction->getPointerOperand());
+	if (ptr_id == UINT32_MAX)
+	{
+		LOGE("Attempting an atomic on bogus OOB pointer.\n");
+		return false;
+	}
+
+	atomic_op->add_id(ptr_id);
 
 	atomic_op->add_id(builder.makeUintConstant(spv::ScopeWorkgroup));
 	atomic_op->add_id(builder.makeUintConstant(0));
@@ -2586,7 +2615,14 @@ bool emit_atomicrmw_instruction(Converter::Impl &impl, const llvm::AtomicRMWInst
 	if (needs_group_shared_auto_barrier(impl, instruction->getPointerOperand()))
 		op->flags |= Operation::AutoGroupSharedBarrier;
 
-	op->add_id(impl.get_id_for_value(instruction->getPointerOperand()));
+	spv::Id ptr_id = impl.get_id_for_value(instruction->getPointerOperand());
+	if (ptr_id == UINT32_MAX)
+	{
+		LOGE("Attempting an atomic on bogus OOB pointer.\n");
+		return false;
+	}
+
+	op->add_id(ptr_id);
 
 	op->add_id(builder.makeUintConstant(spv::ScopeWorkgroup));
 	op->add_id(builder.makeUintConstant(0));

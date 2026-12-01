@@ -1,0 +1,17 @@
+RWStructuredBuffer<uint> Foo;
+
+static float foo[8];
+
+[numthreads(64, 1, 1)]
+void main(uint thr : SV_DispatchThreadID)
+{
+	[unroll]
+	for (int i = 0; i < 16; i++)
+		foo[i] = asfloat(Foo[i]);
+
+	Foo[thr] = foo[thr & 7];
+
+	[unroll]
+	for (int i = 0; i < 16; i++)
+		Foo[thr] = asuint(foo[i]);
+}

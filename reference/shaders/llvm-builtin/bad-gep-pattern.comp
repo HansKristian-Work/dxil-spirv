@@ -1,0 +1,231 @@
+#version 460
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, r32ui) uniform uimageBuffer _8;
+
+float _14[8] = float[](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+
+void main()
+{
+    _14[0u] = uintBitsToFloat(imageLoad(_8, int(0u)).x);
+    _14[1u] = uintBitsToFloat(imageLoad(_8, int(1u)).x);
+    _14[2u] = uintBitsToFloat(imageLoad(_8, int(2u)).x);
+    _14[3u] = uintBitsToFloat(imageLoad(_8, int(3u)).x);
+    _14[4u] = uintBitsToFloat(imageLoad(_8, int(4u)).x);
+    _14[5u] = uintBitsToFloat(imageLoad(_8, int(5u)).x);
+    _14[6u] = uintBitsToFloat(imageLoad(_8, int(6u)).x);
+    _14[7u] = uintBitsToFloat(imageLoad(_8, int(7u)).x);
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(uint(_14[gl_GlobalInvocationID.x & 7u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[0u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[1u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[2u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[3u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[4u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[5u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[6u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(_14[7u])));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+    imageStore(_8, int(gl_GlobalInvocationID.x), uvec4(floatBitsToUint(0.0)));
+}
+
+
+#if 0
+// SPIR-V disassembly
+; SPIR-V
+; Version: 1.6
+; Generator: Unknown(30017); 21022
+; Bound: 165
+; Schema: 0
+OpCapability Shader
+OpCapability ImageBuffer
+OpCapability VulkanMemoryModel
+OpMemoryModel Logical Vulkan
+OpEntryPoint GLCompute %3 "main" %8 %14 %18
+OpExecutionMode %3 LocalSize 64 1 1
+OpName %3 "main"
+OpDecorate %8 DescriptorSet 0
+OpDecorate %8 Binding 0
+OpDecorate %18 BuiltIn GlobalInvocationId
+%1 = OpTypeVoid
+%2 = OpTypeFunction %1
+%5 = OpTypeInt 32 0
+%6 = OpTypeImage %5 Buffer 0 0 0 2 R32ui
+%7 = OpTypePointer UniformConstant %6
+%8 = OpVariable %7 UniformConstant
+%9 = OpConstant %5 8
+%10 = OpTypeFloat 32
+%11 = OpTypeArray %10 %9
+%12 = OpConstantNull %11
+%13 = OpTypePointer Private %11
+%14 = OpVariable %13 Private %12
+%16 = OpTypeVector %5 3
+%17 = OpTypePointer Input %16
+%18 = OpVariable %17 Input
+%19 = OpTypePointer Input %5
+%21 = OpConstant %5 0
+%23 = OpTypeVector %5 4
+%26 = OpTypePointer Private %10
+%29 = OpConstant %5 1
+%34 = OpConstant %5 2
+%39 = OpConstant %5 3
+%44 = OpConstant %5 4
+%49 = OpConstant %5 5
+%54 = OpConstant %5 6
+%59 = OpConstant %5 7
+%67 = OpConstant %5 9
+%71 = OpConstant %5 10
+%75 = OpConstant %5 11
+%79 = OpConstant %5 12
+%83 = OpConstant %5 13
+%87 = OpConstant %5 14
+%91 = OpConstant %5 15
+%133 = OpConstantNull %10
+%137 = OpConstantNull %10
+%141 = OpConstantNull %10
+%145 = OpConstantNull %10
+%149 = OpConstantNull %10
+%153 = OpConstantNull %10
+%157 = OpConstantNull %10
+%161 = OpConstantNull %10
+%3 = OpFunction %1 None %2
+%4 = OpLabel
+OpBranch %164
+%164 = OpLabel
+%15 = OpLoad %6 %8
+%20 = OpAccessChain %19 %18 %21
+%22 = OpLoad %5 %20
+%24 = OpImageRead %23 %15 %21 NonPrivateTexel
+%25 = OpCompositeExtract %5 %24 0
+%27 = OpAccessChain %26 %14 %21
+%28 = OpBitcast %10 %25
+OpStore %27 %28
+%30 = OpImageRead %23 %15 %29 NonPrivateTexel
+%31 = OpCompositeExtract %5 %30 0
+%32 = OpAccessChain %26 %14 %29
+%33 = OpBitcast %10 %31
+OpStore %32 %33
+%35 = OpImageRead %23 %15 %34 NonPrivateTexel
+%36 = OpCompositeExtract %5 %35 0
+%37 = OpAccessChain %26 %14 %34
+%38 = OpBitcast %10 %36
+OpStore %37 %38
+%40 = OpImageRead %23 %15 %39 NonPrivateTexel
+%41 = OpCompositeExtract %5 %40 0
+%42 = OpAccessChain %26 %14 %39
+%43 = OpBitcast %10 %41
+OpStore %42 %43
+%45 = OpImageRead %23 %15 %44 NonPrivateTexel
+%46 = OpCompositeExtract %5 %45 0
+%47 = OpAccessChain %26 %14 %44
+%48 = OpBitcast %10 %46
+OpStore %47 %48
+%50 = OpImageRead %23 %15 %49 NonPrivateTexel
+%51 = OpCompositeExtract %5 %50 0
+%52 = OpAccessChain %26 %14 %49
+%53 = OpBitcast %10 %51
+OpStore %52 %53
+%55 = OpImageRead %23 %15 %54 NonPrivateTexel
+%56 = OpCompositeExtract %5 %55 0
+%57 = OpAccessChain %26 %14 %54
+%58 = OpBitcast %10 %56
+OpStore %57 %58
+%60 = OpImageRead %23 %15 %59 NonPrivateTexel
+%61 = OpCompositeExtract %5 %60 0
+%62 = OpAccessChain %26 %14 %59
+%63 = OpBitcast %10 %61
+OpStore %62 %63
+%64 = OpImageRead %23 %15 %9 NonPrivateTexel
+%65 = OpCompositeExtract %5 %64 0
+%68 = OpImageRead %23 %15 %67 NonPrivateTexel
+%69 = OpCompositeExtract %5 %68 0
+%72 = OpImageRead %23 %15 %71 NonPrivateTexel
+%73 = OpCompositeExtract %5 %72 0
+%76 = OpImageRead %23 %15 %75 NonPrivateTexel
+%77 = OpCompositeExtract %5 %76 0
+%80 = OpImageRead %23 %15 %79 NonPrivateTexel
+%81 = OpCompositeExtract %5 %80 0
+%84 = OpImageRead %23 %15 %83 NonPrivateTexel
+%85 = OpCompositeExtract %5 %84 0
+%88 = OpImageRead %23 %15 %87 NonPrivateTexel
+%89 = OpCompositeExtract %5 %88 0
+%92 = OpImageRead %23 %15 %91 NonPrivateTexel
+%93 = OpCompositeExtract %5 %92 0
+%95 = OpBitwiseAnd %5 %22 %59
+%96 = OpInBoundsAccessChain %26 %14 %95
+%97 = OpLoad %10 %96
+%98 = OpConvertFToU %5 %97
+%99 = OpCompositeConstruct %23 %98 %98 %98 %98
+OpImageWrite %15 %22 %99 NonPrivateTexel
+%100 = OpAccessChain %26 %14 %21
+%101 = OpLoad %10 %100
+%102 = OpBitcast %5 %101
+%103 = OpCompositeConstruct %23 %102 %102 %102 %102
+OpImageWrite %15 %22 %103 NonPrivateTexel
+%104 = OpAccessChain %26 %14 %29
+%105 = OpLoad %10 %104
+%106 = OpBitcast %5 %105
+%107 = OpCompositeConstruct %23 %106 %106 %106 %106
+OpImageWrite %15 %22 %107 NonPrivateTexel
+%108 = OpAccessChain %26 %14 %34
+%109 = OpLoad %10 %108
+%110 = OpBitcast %5 %109
+%111 = OpCompositeConstruct %23 %110 %110 %110 %110
+OpImageWrite %15 %22 %111 NonPrivateTexel
+%112 = OpAccessChain %26 %14 %39
+%113 = OpLoad %10 %112
+%114 = OpBitcast %5 %113
+%115 = OpCompositeConstruct %23 %114 %114 %114 %114
+OpImageWrite %15 %22 %115 NonPrivateTexel
+%116 = OpAccessChain %26 %14 %44
+%117 = OpLoad %10 %116
+%118 = OpBitcast %5 %117
+%119 = OpCompositeConstruct %23 %118 %118 %118 %118
+OpImageWrite %15 %22 %119 NonPrivateTexel
+%120 = OpAccessChain %26 %14 %49
+%121 = OpLoad %10 %120
+%122 = OpBitcast %5 %121
+%123 = OpCompositeConstruct %23 %122 %122 %122 %122
+OpImageWrite %15 %22 %123 NonPrivateTexel
+%124 = OpAccessChain %26 %14 %54
+%125 = OpLoad %10 %124
+%126 = OpBitcast %5 %125
+%127 = OpCompositeConstruct %23 %126 %126 %126 %126
+OpImageWrite %15 %22 %127 NonPrivateTexel
+%128 = OpAccessChain %26 %14 %59
+%129 = OpLoad %10 %128
+%130 = OpBitcast %5 %129
+%131 = OpCompositeConstruct %23 %130 %130 %130 %130
+OpImageWrite %15 %22 %131 NonPrivateTexel
+%134 = OpBitcast %5 %133
+%135 = OpCompositeConstruct %23 %134 %134 %134 %134
+OpImageWrite %15 %22 %135 NonPrivateTexel
+%138 = OpBitcast %5 %137
+%139 = OpCompositeConstruct %23 %138 %138 %138 %138
+OpImageWrite %15 %22 %139 NonPrivateTexel
+%142 = OpBitcast %5 %141
+%143 = OpCompositeConstruct %23 %142 %142 %142 %142
+OpImageWrite %15 %22 %143 NonPrivateTexel
+%146 = OpBitcast %5 %145
+%147 = OpCompositeConstruct %23 %146 %146 %146 %146
+OpImageWrite %15 %22 %147 NonPrivateTexel
+%150 = OpBitcast %5 %149
+%151 = OpCompositeConstruct %23 %150 %150 %150 %150
+OpImageWrite %15 %22 %151 NonPrivateTexel
+%154 = OpBitcast %5 %153
+%155 = OpCompositeConstruct %23 %154 %154 %154 %154
+OpImageWrite %15 %22 %155 NonPrivateTexel
+%158 = OpBitcast %5 %157
+%159 = OpCompositeConstruct %23 %158 %158 %158 %158
+OpImageWrite %15 %22 %159 NonPrivateTexel
+%162 = OpBitcast %5 %161
+%163 = OpCompositeConstruct %23 %162 %162 %162 %162
+OpImageWrite %15 %22 %163 NonPrivateTexel
+OpReturn
+OpFunctionEnd
+#endif
