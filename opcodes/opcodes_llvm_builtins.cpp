@@ -1582,9 +1582,6 @@ static spv::Id build_constant_getelementptr(Converter::Impl &impl, const llvm::C
 
 	auto *elem_index = cexpr->getOperand(1);
 
-	// This one must be constant 0, but it's possible for DXC to pass through complete bogus in some rare cases.
-	// These are statically out of bounds, so treat them as such.
-
 	// This one must be constant 0, ignore it.
 	if (!llvm::isa<llvm::ConstantInt>(elem_index))
 	{
@@ -1592,10 +1589,8 @@ static spv::Id build_constant_getelementptr(Converter::Impl &impl, const llvm::C
 		return 0;
 	}
 
-	// Due to what looks like buggy validation, DXC can pass through too large indices into global statics.
-	// The initial GEP value is wrapped around. Treat this as statically OOB and return 0 or mask writes if it comes up.
-	// In emit_cast_instruction_impl, we treat pointer-to-array casts to pointer-to-value as always accessing
-	// the first element.
+	// This one must be constant 0, but it's possible for DXC to pass through complete bogus in some rare cases.
+	// These are statically out of bounds, so treat them as such.
 	if (llvm::cast<llvm::ConstantInt>(elem_index)->getUniqueInteger().getZExtValue() != 0)
 		return UINT32_MAX;
 
