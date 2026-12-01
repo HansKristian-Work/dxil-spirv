@@ -329,6 +329,14 @@ typedef struct dxil_spv_vulkan_binding
 		dxil_spv_bool use_heap;
 	} bindless;
 	dxil_spv_vulkan_descriptor_type descriptor_type;
+
+	/* If the resource is a raw buffer accessed through a buffer device address, the
+	 * DXIL elementOffset operand holds the low 32 address bits relative to the root
+	 * descriptor's address and the elementIndex operand holds the high 32 address bits:
+	 *   addr = root_va + ((uint64_t)elementIndex << 32) + elementOffset
+	 * A load/store through it becomes one OpLoad/OpStore on OpConvertUToPtr(addr) in
+	 * PhysicalStorageBuffer, with no per-lane handle. Off by default. */
+	dxil_spv_bool raw_address;
 } dxil_spv_vulkan_binding;
 
 /* Remaps UAVs to desired binding points. */

@@ -479,6 +479,7 @@ struct Converter::Impl
 		bool coherent = false;
 		bool rov = false;
 		bool force_scalar_alignment = false;
+		bool raw_address = false;
 		DXIL::ResourceKind resource_kind = DXIL::ResourceKind::Invalid;
 		int local_root_signature_entry = -1;
 		ReferenceVkMemoryModel vkmm;
@@ -561,6 +562,7 @@ struct Converter::Impl
 		bool non_uniform;
 		bool rov;
 		bool force_scalar_alignment;
+		bool raw_address = false;
 		ReferenceVkMemoryModel vkmm;
 
 		spv::StorageClass storage;

@@ -74,6 +74,7 @@ struct Remapper : ResourceRemappingInterface
 		vk_binding.root_constant_index = c_vk_binding.root_constant_index;
 		vk_binding.bindless.use_heap = bool(c_vk_binding.bindless.use_heap);
 		vk_binding.bindless.heap_root_offset = c_vk_binding.bindless.heap_root_offset;
+		vk_binding.raw_address = bool(c_vk_binding.raw_address);
 
 		if (c_vk_binding.descriptor_type == DXIL_SPV_VULKAN_DESCRIPTOR_TYPE_SSBO_SCALAR_ALIGNED)
 		{

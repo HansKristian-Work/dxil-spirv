@@ -1572,6 +1572,7 @@ static bool emit_create_handle(Converter::Impl &impl, const llvm::CallInst *inst
 			meta.physical_pointer_meta.nonwritable = true;
 			meta.kind = reference.resource_kind;
 			meta.force_scalar_alignment = reference.force_scalar_alignment;
+			meta.raw_address = reference.raw_address;
 		}
 		else
 		{
@@ -1694,6 +1695,7 @@ static bool emit_create_handle(Converter::Impl &impl, const llvm::CallInst *inst
 			meta.rov = reference.rov;
 			meta.vkmm = reference.vkmm;
 			meta.force_scalar_alignment = reference.force_scalar_alignment;
+			meta.raw_address = reference.raw_address;
 		}
 		else
 		{
@@ -1901,6 +1903,7 @@ static bool emit_create_handle(Converter::Impl &impl, const llvm::CallInst *inst
 			meta.storage = spv::StorageClassPhysicalStorageBuffer;
 			meta.physical_pointer_meta.nonwritable = true;
 			meta.kind = reference.resource_kind;
+			meta.raw_address = reference.raw_address;
 			impl.rewrite_value(instruction, ptr_id);
 		}
 		else if (reference.var_id != 0 && reference.var_id == impl.root_constant_id)

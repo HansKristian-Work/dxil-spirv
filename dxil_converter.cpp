@@ -1545,6 +1545,7 @@ bool Converter::Impl::emit_srvs(const llvm::MDNode *srvs, const llvm::MDNode *re
 			// This is out of spec, but games rely on this.
 			// At least there is no robustness requirement here. Only affects NV to our knowledge.
 			ref.force_scalar_alignment = force_scalar_alignment;
+			ref.raw_address = vulkan_binding.buffer_binding.raw_address && resource_kind == DXIL::ResourceKind::RawBuffer;
 
 			if (options.extended_non_semantic_info)
 				emit_root_parameter_index_from_push_index("SRV", ref.push_constant_member, 8, true);
@@ -2254,6 +2255,7 @@ bool Converter::Impl::emit_uavs(const llvm::MDNode *uavs, const llvm::MDNode *re
 			ref.resource_kind = resource_kind;
 			ref.vkmm = vkmm;
 			ref.force_scalar_alignment = force_scalar_alignment;
+			ref.raw_address = vulkan_binding.buffer_binding.raw_address && resource_kind == DXIL::ResourceKind::RawBuffer;
 
 			if (options.extended_non_semantic_info)
 				emit_root_parameter_index_from_push_index("UAV", ref.push_constant_member, 8, true);

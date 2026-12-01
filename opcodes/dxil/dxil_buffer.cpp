@@ -648,6 +648,35 @@ static spv::Id build_physical_pointer_address_for_raw_load_store(Converter::Impl
 	spv::Id ptr_id = impl.get_id_for_value(instruction->getOperand(1));
 	const auto &meta = impl.handle_to_resource_meta[ptr_id];
 
+	// A root descriptor flagged as a raw address: DXIL's two 32-bit operands are the low
+	// and high halves of a 64-bit address relative to the descriptor's buffer device
+	// address (root_va + (uint64_t(elementIndex) << 32) + elementOffset). Add the low half
+	// with carry, then the high half to the high word.
+	if (meta.raw_address)
+	{
+		spv::Id lo_id = impl.get_id_for_value(instruction->getOperand(2));
+		spv::Id hi_id = impl.get_id_for_value(instruction->getOperand(3));
+		spv::Id base_plus_lo = emit_u32x2_u32_add(impl, ptr_id, lo_id);
+
+		spv::Id uint_type = builder.makeUintType(32);
+		auto *lo_op = impl.allocate(spv::OpCompositeExtract, uint_type);
+		lo_op->add_id(base_plus_lo);
+		lo_op->add_literal(0);
+		impl.add(lo_op);
+
+		auto *high_op = impl.allocate(spv::OpCompositeExtract, uint_type);
+		high_op->add_id(base_plus_lo);
+		high_op->add_literal(1);
+		impl.add(high_op);
+
+		auto *add_high_op = impl.allocate(spv::OpIAdd, uint_type);
+		add_high_op->add_ids({ high_op->id, hi_id });
+		impl.add(add_high_op);
+
+		spv::Id elems[2] = { lo_op->id, add_high_op->id };
+		return impl.build_vector(uint_type, elems, 2);
+	}
+
 	spv::Id index_id = impl.get_id_for_value(instruction->getOperand(2));
 	spv::Id element_offset = 0;
 	if (meta.stride != 0)
@@ -681,6 +710,11 @@ static spv::Id build_vectorized_physical_load_store_access(Converter::Impl &impl
 {
 	spv::Id ptr_id = impl.get_id_for_value(instruction->getOperand(1));
 	const auto &meta = impl.handle_to_resource_meta[ptr_id];
+
+	// A raw address root always goes through the raw pointer arithmetic path so the high
+	// address half (elementIndex) is added; an access chain can only carry the low half.
+	if (meta.raw_address)
+		return 0;
 
 	// If we can express this as a plain access chain, do so for clarity and ideally better perf.
 	// If we cannot do it trivially, fallback to raw pointer arithmetic.

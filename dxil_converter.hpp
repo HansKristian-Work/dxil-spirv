@@ -137,6 +137,10 @@ struct VulkanBinding
 
 	VulkanDescriptorType descriptor_type;
 	bool force_scalar_alignment;
+
+	// If true, DXIL's elementOffset/elementIndex pair is a 64-bit address relative to
+	// this descriptor's buffer device address (see dxil_spv_vulkan_binding::raw_address).
+	bool raw_address = false;
 };
 
 struct D3DUAVBinding
