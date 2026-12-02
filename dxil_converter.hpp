@@ -970,10 +970,10 @@ struct OptionCooperativeMatrixMaintenance1Support : OptionBase
 	{
 	}
 
-	bool reductions;
-	bool conversions;
-	bool per_element_operations;
-	bool get_coordinate;
+	bool reductions = false;
+	bool conversions = false;
+	bool per_element_operations = false;
+	bool get_coordinate = false;
 };
 
 struct DescriptorTableEntry
