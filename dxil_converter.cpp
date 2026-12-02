@@ -10193,6 +10193,13 @@ void Converter::Impl::set_option(const OptionBase &cap)
 		break;
 	}
 
+	case Option::CooperativeMatrixMaintenance1Support:
+	{
+		auto &maint1 = static_cast<const OptionCooperativeMatrixMaintenance1Support &>(cap);
+		options.coopmat1 = maint1;
+		break;
+	}
+
 	default:
 		break;
 	}

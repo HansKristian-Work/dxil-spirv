@@ -289,6 +289,7 @@ enum class Option : uint32_t
 	ShaderAbort = 55,
 	ConservativeSSBOVectorization = 56,
 	// 57 is removed.
+	CooperativeMatrixMaintenance1Support = 58,
 	Count
 };
 
@@ -960,6 +961,19 @@ struct OptionConservativeSSBOVectorization : OptionBase
 	}
 
 	bool enabled = false;
+};
+
+struct OptionCooperativeMatrixMaintenance1Support : OptionBase
+{
+	OptionCooperativeMatrixMaintenance1Support()
+		: OptionBase(Option::CooperativeMatrixMaintenance1Support)
+	{
+	}
+
+	bool reductions;
+	bool conversions;
+	bool per_element_operations;
+	bool get_coordinate;
 };
 
 struct DescriptorTableEntry

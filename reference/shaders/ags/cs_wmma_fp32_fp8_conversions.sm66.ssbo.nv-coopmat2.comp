@@ -95,12 +95,12 @@ OpCapability Int8
 OpCapability StorageBuffer8BitAccess
 OpCapability DenormPreserve
 OpCapability VulkanMemoryModel
-OpCapability CooperativeMatrixConversionsNV
+OpCapability CooperativeMatrixConversionsEXT
 OpCapability CooperativeMatrixKHR
+OpExtension "SPV_EXT_cooperative_matrix_maintenance1"
 OpExtension "SPV_KHR_8bit_storage"
 OpExtension "SPV_KHR_cooperative_matrix"
 OpExtension "SPV_KHR_float_controls"
-OpExtension "SPV_NV_cooperative_matrix2"
 %46 = OpExtInstImport "GLSL.std.450"
 OpMemoryModel Logical Vulkan
 OpEntryPoint GLCompute %12 "main" %18 %21
@@ -180,7 +180,7 @@ OpBranch %109
 %30 = OpFConvert %29 %28
 OpStore %53 %30
 %54 = OpFunctionCall %29 %35 %53
-%55 = OpCooperativeMatrixConvertNV %9 %54
+%55 = OpCooperativeMatrixConvertUseEXT %9 %54
 %57 = OpAccessChain %56 %18 %24 %24
 OpStore %107 %55
 %108 = OpFunctionCall %58 %66 %107

@@ -1567,6 +1567,19 @@ dxil_spv_result dxil_spv_converter_add_option(dxil_spv_converter converter, cons
 		break;
 	}
 
+	case DXIL_SPV_OPTION_COOPERATIVE_MATRIX_MAINTENANCE_1_SUPPORT:
+	{
+		OptionCooperativeMatrixMaintenance1Support helper;
+		auto *wmma = reinterpret_cast<const dxil_spv_option_cooperative_matrix_maintenance1_support *>(option);
+		helper.reductions = wmma->reductions;
+		helper.conversions = wmma->conversions;
+		helper.per_element_operations = wmma->per_element_operations;
+		helper.get_coordinate = wmma->get_coordinate;
+
+		converter->options.emplace_back(duplicate(helper));
+		break;
+	}
+
 	default:
 		return DXIL_SPV_ERROR_UNSUPPORTED_FEATURE;
 	}

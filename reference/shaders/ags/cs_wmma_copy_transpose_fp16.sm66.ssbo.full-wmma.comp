@@ -63,12 +63,12 @@ OpCapability Float8EXT
 OpCapability Float8CooperativeMatrixEXT
 OpCapability StorageBuffer8BitAccess
 OpCapability VulkanMemoryModel
-OpCapability CooperativeMatrixConversionsNV
+OpCapability CooperativeMatrixConversionsEXT
 OpCapability CooperativeMatrixKHR
+OpExtension "SPV_EXT_cooperative_matrix_maintenance1"
 OpExtension "SPV_EXT_float8"
 OpExtension "SPV_KHR_8bit_storage"
 OpExtension "SPV_KHR_cooperative_matrix"
-OpExtension "SPV_NV_cooperative_matrix2"
 OpMemoryModel Logical Vulkan
 OpEntryPoint GLCompute %12 "main" %18 %22
 OpExecutionMode %12 LocalSize 32 1 1

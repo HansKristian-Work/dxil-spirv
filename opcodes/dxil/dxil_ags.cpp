@@ -407,7 +407,9 @@ static spv::Id emit_coopmat_transpose_with_convert(
 	auto &builder = impl.builder();
 
 	bool can_convert_use;
-	if (GlobalConfiguration::get().wmma_conv_hack || GlobalConfiguration::get().wmma_rdna3_workaround)
+	if (impl.options.coopmat1.conversions ||
+	    GlobalConfiguration::get().wmma_conv_hack ||
+	    GlobalConfiguration::get().wmma_rdna3_workaround)
 	{
 		// Go out of spec if we explicitly enable that.
 		can_convert_use = get_matrix_type(input_imm) != get_matrix_type(output_imm);
@@ -418,7 +420,7 @@ static spv::Id emit_coopmat_transpose_with_convert(
 		                  get_matrix_type(output_imm) != AmdExtD3DShaderIntrinsicsWaveMatrixType_Accumulator;
 	}
 
-	if (impl.options.nv_cooperative_matrix2_conversions && can_convert_use)
+	if ((impl.options.coopmat1.conversions || impl.options.nv_cooperative_matrix2_conversions) && can_convert_use)
 	{
 		// We can only go from accumulator to non-accumulator in this path.
 		// NV extension allows us to convert between matrix types without extra fuzz.
@@ -489,13 +491,25 @@ static spv::Id emit_coopmat_transpose_with_convert(
 
 			opcode = spv::OpFConvert;
 		}
+		else if (impl.options.coopmat1.conversions)
+		{
+			opcode = spv::OpCooperativeMatrixConvertUseEXT;
+		}
 		else
 		{
 			opcode = spv::OpCooperativeMatrixConvertNV;
 		}
 
-		builder.addExtension("SPV_NV_cooperative_matrix2");
-		builder.addCapability(spv::CapabilityCooperativeMatrixConversionsNV);
+		if (impl.options.coopmat1.conversions)
+		{
+			builder.addExtension("SPV_EXT_cooperative_matrix_maintenance1");
+			builder.addCapability(spv::CapabilityCooperativeMatrixConversionsEXT);
+		}
+		else
+		{
+			builder.addExtension("SPV_NV_cooperative_matrix2");
+			builder.addCapability(spv::CapabilityCooperativeMatrixConversionsNV);
+		}
 
 		auto *conv = impl.allocate(opcode, build_coopmat_type(impl, output_imm, false));
 		conv->add_id(v);

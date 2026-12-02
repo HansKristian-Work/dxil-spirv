@@ -34,7 +34,7 @@ extern "C" {
 #endif
 
 #define DXIL_SPV_API_VERSION_MAJOR 2
-#define DXIL_SPV_API_VERSION_MINOR 79
+#define DXIL_SPV_API_VERSION_MINOR 80
 #define DXIL_SPV_API_VERSION_PATCH 0
 
 #define DXIL_SPV_DESCRIPTOR_QA_INTERFACE_VERSION 2
@@ -508,6 +508,7 @@ typedef enum dxil_spv_option
 	DXIL_SPV_OPTION_SHADER_ABORT = 55,
 	DXIL_SPV_OPTION_CONSERVATIVE_SSBO_VECTORIZATION = 56,
 	DXIL_SPV_OPTION_LEGACY_STRUCTURIZER = 57, /* This is immediately deprecated and will be removed at some point. */
+	DXIL_SPV_OPTION_COOPERATIVE_MATRIX_MAINTENANCE_1_SUPPORT = 58, /* This is immediately deprecated and will be removed at some point. */
 	DXIL_SPV_OPTION_INT_MAX = 0x7fffffff
 } dxil_spv_option;
 
@@ -927,6 +928,15 @@ typedef struct dxil_spv_option_legacy_structurizer
 	dxil_spv_option_base base;
 	dxil_spv_bool enabled;
 } dxil_spv_option_legacy_structurizer;
+
+typedef struct dxil_spv_option_cooperative_matrix_maintenance1_support
+{
+	dxil_spv_option_base base;
+	dxil_spv_bool reductions;
+	dxil_spv_bool conversions;
+	dxil_spv_bool per_element_operations;
+	dxil_spv_bool get_coordinate;
+} dxil_spv_option_cooperative_matrix_maintenance1_support;
 
 /* Gets the ABI version used to build this library. Used to detect API/ABI mismatches. */
 DXIL_SPV_PUBLIC_API void dxil_spv_get_version(unsigned *major, unsigned *minor, unsigned *patch);

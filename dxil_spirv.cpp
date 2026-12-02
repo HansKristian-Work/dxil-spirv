@@ -269,7 +269,7 @@ struct Arguments
 	bool extended_robustness = false;
 	bool vkmm = false;
 	bool wmma_fp8 = false;
-	bool wmma_nv_coopmat2 = false;
+	bool wmma_coopmat_maint1 = false;
 	bool non_semantic = false;
 	bool mixed_float_dot_product = false;
 	bool legacy_structurizer = false;
@@ -927,7 +927,7 @@ int main(int argc, char **argv)
 	});
 	cbs.add("--full-wmma", [&](CLIParser &parser) {
 		args.wmma_fp8 = parser.next_uint() != 0;
-		args.wmma_nv_coopmat2 = parser.next_uint() != 0;
+		args.wmma_coopmat_maint1 = parser.next_uint() != 0;
 	});
 	cbs.add("--shader-quirk", [&](CLIParser &parser) {
 		args.quirks.push_back(dxil_spv_shader_quirk(parser.next_uint()));
@@ -1323,10 +1323,18 @@ int main(int argc, char **argv)
 		dxil_spv_converter_add_option(converter, &vkmm.base);
 	}
 
-	if (args.wmma_fp8 || args.wmma_nv_coopmat2)
+	if (args.wmma_fp8)
 	{
 		dxil_spv_option_float8_support wmma = {
-			{ DXIL_SPV_OPTION_FLOAT8_SUPPORT }, args.wmma_fp8, args.wmma_nv_coopmat2};
+			{ DXIL_SPV_OPTION_FLOAT8_SUPPORT }, args.wmma_fp8, DXIL_SPV_FALSE };
+		dxil_spv_converter_add_option(converter, &wmma.base);
+	}
+
+	if (args.wmma_coopmat_maint1)
+	{
+		dxil_spv_option_cooperative_matrix_maintenance1_support wmma = {
+			{ DXIL_SPV_OPTION_COOPERATIVE_MATRIX_MAINTENANCE_1_SUPPORT },
+			DXIL_SPV_TRUE, DXIL_SPV_TRUE, DXIL_SPV_TRUE, DXIL_SPV_TRUE };
 		dxil_spv_converter_add_option(converter, &wmma.base);
 	}
 
