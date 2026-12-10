@@ -851,11 +851,17 @@ spv::Id Converter::Impl::create_bindless_heap_variable(const BindlessInfo &info)
 			}
 		}
 
+		// A read-only typed view can alias a written view of the same memory. With group barriers,
+		// NonWritable + Restrict lets the driver hoist loads past the barrier (seen on RADV).
+		const bool uav_may_alias_writes = info.type == DXIL::ResourceType::UAV && !info.counters &&
+		                                  info.descriptor_type != VulkanDescriptorType::SSBO &&
+		                                  shader_analysis.require_uav_thread_group_coherence;
+
 		if (info.type == DXIL::ResourceType::UAV && !info.counters)
 		{
 			if (!info.uav_read)
 				builder().addDecoration(resource.var_id, spv::DecorationNonReadable);
-			if (!info.uav_written)
+			if (!info.uav_written && !uav_may_alias_writes)
 				builder().addDecoration(resource.var_id, spv::DecorationNonWritable);
 			if (info.uav_coherent && execution_mode_meta.memory_model == spv::MemoryModelGLSL450)
 				builder().addDecoration(resource.var_id, spv::DecorationCoherent);
@@ -871,7 +877,7 @@ spv::Id Converter::Impl::create_bindless_heap_variable(const BindlessInfo &info)
 		}
 
 		// The default in Vulkan environment is Restrict.
-		if (info.aliased && info.type == DXIL::ResourceType::UAV)
+		if ((info.aliased || uav_may_alias_writes) && info.type == DXIL::ResourceType::UAV)
 			builder().addDecoration(resource.var_id, spv::DecorationAliased);
 
 		bindless_resources.push_back(resource);
