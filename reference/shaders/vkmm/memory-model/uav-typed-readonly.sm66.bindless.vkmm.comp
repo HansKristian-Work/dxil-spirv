@@ -1,0 +1,104 @@
+#version 460
+#extension GL_EXT_buffer_reference2 : require
+#extension GL_EXT_nonuniform_qualifier : require
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(push_constant, std430) uniform RootConstants
+{
+    uint _m0;
+    uint _m1;
+    uint _m2;
+    uint _m3;
+    uint _m4;
+    uint _m5;
+    uint _m6;
+    uint _m7;
+} registers;
+
+layout(set = 0, binding = 0) uniform writeonly uimageBuffer _12[];
+layout(set = 0, binding = 0, r32ui) uniform readonly uimageBuffer _16[];
+
+void main()
+{
+    imageStore(_12[0u], int(gl_GlobalInvocationID.x), uvec4(imageLoad(_16[1u], int(gl_GlobalInvocationID.x)).x + 1u));
+}
+
+
+#if 0
+// SPIR-V disassembly
+; SPIR-V
+; Version: 1.6
+; Generator: Unknown(30017); 21022
+; Bound: 37
+; Schema: 0
+OpCapability Shader
+OpCapability ImageBuffer
+OpCapability StorageImageWriteWithoutFormat
+OpCapability RuntimeDescriptorArray
+OpCapability VulkanMemoryModel
+OpCapability PhysicalStorageBufferAddresses
+OpExtension "SPV_EXT_descriptor_indexing"
+OpExtension "SPV_KHR_physical_storage_buffer"
+OpMemoryModel PhysicalStorageBuffer64 Vulkan
+OpEntryPoint GLCompute %3 "main" %8 %12 %16 %19
+OpExecutionMode %3 LocalSize 64 1 1
+OpName %3 "main"
+OpName %6 "RootConstants"
+OpName %8 "registers"
+OpDecorate %6 Block
+OpMemberDecorate %6 0 Offset 0
+OpMemberDecorate %6 1 Offset 4
+OpMemberDecorate %6 2 Offset 8
+OpMemberDecorate %6 3 Offset 12
+OpMemberDecorate %6 4 Offset 16
+OpMemberDecorate %6 5 Offset 20
+OpMemberDecorate %6 6 Offset 24
+OpMemberDecorate %6 7 Offset 28
+OpDecorate %12 DescriptorSet 0
+OpDecorate %12 Binding 0
+OpDecorate %12 NonReadable
+OpDecorate %16 DescriptorSet 0
+OpDecorate %16 Binding 0
+OpDecorate %16 NonWritable
+OpDecorate %19 BuiltIn GlobalInvocationId
+%1 = OpTypeVoid
+%2 = OpTypeFunction %1
+%5 = OpTypeInt 32 0
+%6 = OpTypeStruct %5 %5 %5 %5 %5 %5 %5 %5
+%7 = OpTypePointer PushConstant %6
+%8 = OpVariable %7 PushConstant
+%9 = OpTypeImage %5 Buffer 0 0 0 2 Unknown
+%10 = OpTypeRuntimeArray %9
+%11 = OpTypePointer UniformConstant %10
+%12 = OpVariable %11 UniformConstant
+%13 = OpTypeImage %5 Buffer 0 0 0 2 R32ui
+%14 = OpTypeRuntimeArray %13
+%15 = OpTypePointer UniformConstant %14
+%16 = OpVariable %15 UniformConstant
+%17 = OpTypeVector %5 3
+%18 = OpTypePointer Input %17
+%19 = OpVariable %18 Input
+%20 = OpTypePointer Input %5
+%22 = OpConstant %5 0
+%24 = OpTypePointer UniformConstant %9
+%27 = OpTypePointer UniformConstant %13
+%29 = OpConstant %5 1
+%31 = OpTypeVector %5 4
+%3 = OpFunction %1 None %2
+%4 = OpLabel
+OpBranch %36
+%36 = OpLabel
+%21 = OpAccessChain %20 %19 %22
+%23 = OpLoad %5 %21
+%25 = OpAccessChain %24 %12 %22
+%26 = OpLoad %9 %25
+%28 = OpAccessChain %27 %16 %29
+%30 = OpLoad %13 %28
+%32 = OpImageRead %31 %30 %23 NonPrivateTexel
+%33 = OpCompositeExtract %5 %32 0
+%34 = OpIAdd %5 %33 %29
+%35 = OpCompositeConstruct %31 %34 %34 %34 %34
+OpImageWrite %26 %23 %35 NonPrivateTexel
+OpReturn
+OpFunctionEnd
+#endif

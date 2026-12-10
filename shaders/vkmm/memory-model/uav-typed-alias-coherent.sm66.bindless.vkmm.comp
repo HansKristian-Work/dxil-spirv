@@ -1,0 +1,21 @@
+cbuffer Constants : register(b0) { uint count; };
+
+[numthreads(256, 1, 1)]
+void main(uint id : SV_GroupIndex)
+{
+	// Two typed views of the same memory. This shader only writes one and only reads the other,
+	// so the read-only view must not get NonWritable or Restrict.
+	RWBuffer<uint> RW_WRONLY = ResourceDescriptorHeap[0];
+	RWBuffer<uint> RW_RDONLY = ResourceDescriptorHeap[1];
+
+	RW_WRONLY[id] = id;
+
+	for (uint iter = 0; iter < count; iter++)
+	{
+		// The read must see the write of another invocation in the group.
+		DeviceMemoryBarrierWithGroupSync();
+		uint v = RW_RDONLY[(id + 1) & 255];
+		DeviceMemoryBarrierWithGroupSync();
+		RW_WRONLY[id] = v + 1;
+	}
+}

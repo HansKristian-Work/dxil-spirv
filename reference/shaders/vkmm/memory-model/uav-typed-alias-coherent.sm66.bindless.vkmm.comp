@@ -1,0 +1,191 @@
+#version 460
+#extension GL_EXT_buffer_reference2 : require
+#extension GL_EXT_nonuniform_qualifier : require
+layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 5, binding = 0, std140) uniform BindlessCBV
+{
+    vec4 _m0[4096];
+} _24[];
+
+layout(push_constant, std430) uniform RootConstants
+{
+    uint _m0;
+    uint _m1;
+    uint _m2;
+    uint _m3;
+    uint _m4;
+    uint _m5;
+    uint _m6;
+    uint _m7;
+} registers;
+
+layout(set = 0, binding = 0) uniform writeonly uimageBuffer _12[];
+layout(set = 0, binding = 0, r32ui) uniform readonly uimageBuffer _16[];
+
+void main()
+{
+    imageStore(_12[0u], int(gl_LocalInvocationIndex), uvec4(gl_LocalInvocationIndex));
+    if (!(floatBitsToUint(_24[registers._m5]._m0[0u]).x == 0u))
+    {
+        uint _52 = 0u;
+        uint _53;
+        bool _66;
+        for (;;)
+        {
+            groupMemoryBarrier();
+            barrier();
+            uvec4 _58 = imageLoad(_16[1u], int((gl_LocalInvocationIndex + 1u) & 255u));
+            groupMemoryBarrier();
+            barrier();
+            imageStore(_12[0u], int(gl_LocalInvocationIndex), uvec4(_58.x + 1u));
+            _53 = _52 + 1u;
+            _66 = _53 < floatBitsToUint(_24[registers._m5]._m0[0u]).x;
+            if (_66)
+            {
+                _52 = _53;
+                continue;
+            }
+            else
+            {
+                break;
+            }
+        }
+    }
+}
+
+
+#if 0
+// SPIR-V disassembly
+; SPIR-V
+; Version: 1.6
+; Generator: Unknown(30017); 21022
+; Bound: 76
+; Schema: 0
+OpCapability Shader
+OpCapability ImageBuffer
+OpCapability StorageImageWriteWithoutFormat
+OpCapability RuntimeDescriptorArray
+OpCapability VulkanMemoryModel
+OpCapability PhysicalStorageBufferAddresses
+OpExtension "SPV_EXT_descriptor_indexing"
+OpExtension "SPV_KHR_physical_storage_buffer"
+OpMemoryModel PhysicalStorageBuffer64 Vulkan
+OpEntryPoint GLCompute %3 "main" %8 %12 %16 %24 %32
+OpExecutionMode %3 LocalSize 256 1 1
+OpName %3 "main"
+OpName %6 "RootConstants"
+OpName %8 "registers"
+OpName %21 "BindlessCBV"
+OpDecorate %6 Block
+OpMemberDecorate %6 0 Offset 0
+OpMemberDecorate %6 1 Offset 4
+OpMemberDecorate %6 2 Offset 8
+OpMemberDecorate %6 3 Offset 12
+OpMemberDecorate %6 4 Offset 16
+OpMemberDecorate %6 5 Offset 20
+OpMemberDecorate %6 6 Offset 24
+OpMemberDecorate %6 7 Offset 28
+OpDecorate %12 DescriptorSet 0
+OpDecorate %12 Binding 0
+OpDecorate %12 NonReadable
+OpDecorate %12 Aliased
+OpDecorate %16 DescriptorSet 0
+OpDecorate %16 Binding 0
+OpDecorate %16 Aliased
+OpDecorate %20 ArrayStride 16
+OpDecorate %21 Block
+OpMemberDecorate %21 0 Offset 0
+OpDecorate %24 DescriptorSet 5
+OpDecorate %24 Binding 0
+OpDecorate %32 BuiltIn LocalInvocationIndex
+%1 = OpTypeVoid
+%2 = OpTypeFunction %1
+%5 = OpTypeInt 32 0
+%6 = OpTypeStruct %5 %5 %5 %5 %5 %5 %5 %5
+%7 = OpTypePointer PushConstant %6
+%8 = OpVariable %7 PushConstant
+%9 = OpTypeImage %5 Buffer 0 0 0 2 Unknown
+%10 = OpTypeRuntimeArray %9
+%11 = OpTypePointer UniformConstant %10
+%12 = OpVariable %11 UniformConstant
+%13 = OpTypeImage %5 Buffer 0 0 0 2 R32ui
+%14 = OpTypeRuntimeArray %13
+%15 = OpTypePointer UniformConstant %14
+%16 = OpVariable %15 UniformConstant
+%17 = OpTypeFloat 32
+%18 = OpTypeVector %17 4
+%19 = OpConstant %5 4096
+%20 = OpTypeArray %18 %19
+%21 = OpTypeStruct %20
+%22 = OpTypeRuntimeArray %21
+%23 = OpTypePointer Uniform %22
+%24 = OpVariable %23 Uniform
+%25 = OpTypePointer Uniform %21
+%27 = OpTypePointer PushConstant %5
+%29 = OpConstant %5 5
+%31 = OpTypePointer Input %5
+%32 = OpVariable %31 Input
+%34 = OpTypePointer UniformConstant %9
+%36 = OpConstant %5 0
+%38 = OpTypePointer UniformConstant %13
+%40 = OpConstant %5 1
+%42 = OpTypeVector %5 4
+%44 = OpConstant %5 2
+%45 = OpTypePointer Uniform %18
+%50 = OpTypeBool
+%54 = OpConstant %5 2120
+%57 = OpConstant %5 255
+%67 = OpTypePointer Function %5
+%3 = OpFunction %1 None %2
+%4 = OpLabel
+OpBranch %69
+%69 = OpLabel
+%28 = OpAccessChain %27 %8 %29
+%30 = OpLoad %5 %28
+%26 = OpAccessChain %25 %24 %30
+%33 = OpLoad %5 %32
+%35 = OpAccessChain %34 %12 %36
+%37 = OpLoad %9 %35
+%39 = OpAccessChain %38 %16 %40
+%41 = OpLoad %13 %39
+%43 = OpCompositeConstruct %42 %33 %33 %33 %33
+OpImageWrite %37 %33 %43 MakeTexelAvailable|NonPrivateTexel %44
+%46 = OpAccessChain %45 %26 %36 %36
+%47 = OpLoad %18 %46
+%48 = OpBitcast %42 %47
+%49 = OpCompositeExtract %5 %48 0
+%51 = OpIEqual %50 %49 %36
+OpSelectionMerge %74 None
+OpBranchConditional %51 %74 %70
+%70 = OpLabel
+OpBranch %71
+%71 = OpLabel
+%52 = OpPhi %5 %36 %70 %53 %72
+OpControlBarrier %44 %44 %54
+%55 = OpIAdd %5 %33 %40
+%56 = OpBitwiseAnd %5 %55 %57
+%58 = OpImageRead %42 %41 %56 MakeTexelVisible|NonPrivateTexel %44
+%59 = OpCompositeExtract %5 %58 0
+OpControlBarrier %44 %44 %54
+%60 = OpIAdd %5 %59 %40
+%61 = OpCompositeConstruct %42 %60 %60 %60 %60
+OpImageWrite %37 %33 %61 MakeTexelAvailable|NonPrivateTexel %44
+%53 = OpIAdd %5 %52 %40
+%62 = OpAccessChain %45 %26 %36 %36
+%63 = OpLoad %18 %62
+%64 = OpBitcast %42 %63
+%65 = OpCompositeExtract %5 %64 0
+%66 = OpULessThan %50 %53 %65
+OpLoopMerge %73 %72 None
+OpBranch %72
+%72 = OpLabel
+OpBranchConditional %66 %71 %73
+%73 = OpLabel
+OpBranch %74
+%74 = OpLabel
+OpBranch %75
+%75 = OpLabel
+OpReturn
+OpFunctionEnd
+#endif
