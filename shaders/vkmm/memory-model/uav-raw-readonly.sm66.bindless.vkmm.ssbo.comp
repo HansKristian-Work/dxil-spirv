@@ -1,0 +1,8 @@
+[numthreads(64, 1, 1)]
+void main(uint id : SV_DispatchThreadID)
+{
+	// No group barrier: a typed UAV that is only read keeps NonWritable.
+	RWStructuredBuffer<uint> RW_WRONLY = ResourceDescriptorHeap[0];
+	RWStructuredBuffer<uint> RW_RDONLY = ResourceDescriptorHeap[1];
+	RW_WRONLY[id] = RW_RDONLY[id] + 1;
+}
