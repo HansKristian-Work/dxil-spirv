@@ -2408,7 +2408,7 @@ bool Converter::Impl::emit_uavs(const llvm::MDNode *uavs, const llvm::MDNode *re
 				builder.addDecoration(id, spv::DecorationBinding, vulkan_binding.buffer_binding.binding);
 				if (!access_meta.has_read)
 					builder.addDecoration(id, spv::DecorationNonReadable);
-				if (!access_meta.has_written)
+				if (!access_meta.has_written && !globally_coherent)
 					builder.addDecoration(id, spv::DecorationNonWritable);
 				if (globally_coherent && execution_mode_meta.memory_model == spv::MemoryModelGLSL450)
 					builder.addDecoration(id, spv::DecorationCoherent);
@@ -3650,6 +3650,10 @@ bool Converter::Impl::emit_global_heaps()
 				info.uav_written = true;
 				info.aliased = true;
 			}
+
+			// Coherence is meaningless unless the memory is marked writable in this module.
+			if (info.uav_coherent)
+				info.uav_written = true;
 		}
 
 		unsigned stride = annotation->stride;
