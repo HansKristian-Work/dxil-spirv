@@ -92,6 +92,7 @@ OpMemberDecorate %10 0 Offset 0
 OpDecorate %10 Block
 OpDecorate %13 DescriptorSet 0
 OpDecorate %13 Binding 0
+OpDecorate %13 Aliased
 OpDecorate %17 ArrayStride 16
 OpDecorate %18 Block
 OpMemberDecorate %18 0 Offset 0
