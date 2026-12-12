@@ -96,6 +96,20 @@ bool emit_trace_ray_instruction(Converter::Impl &impl, const llvm::CallInst *ins
 	spv::Id tmin = impl.get_id_for_value(inst->getOperand(10));
 	spv::Id tmax = impl.get_id_for_value(inst->getOperand(14));
 
+	if (llvm::isa<llvm::ConstantFP>(inst->getOperand(10)) &&
+		llvm::isa<llvm::ConstantFP>(inst->getOperand(14)))
+	{
+		// This is statically UB in both D3D and Vulkan.
+		float fixed_tmin = llvm::cast<llvm::ConstantFP>(inst->getOperand(10))->getValueAPF().convertToFloat();
+		float fixed_tmax = llvm::cast<llvm::ConstantFP>(inst->getOperand(14))->getValueAPF().convertToFloat();
+		if (fixed_tmax < fixed_tmin)
+		{
+			// Force miss.
+			tmax = tmin;
+			instance_inclusion_mask = builder.makeUintConstant(0);
+		}
+	}
+
 	spv::Id ray_origin_vec = impl.build_vector(builder.makeFloatType(32), ray_origin, 3);
 	spv::Id ray_dir_vec = impl.build_vector(builder.makeFloatType(32), ray_dir, 3);
 
@@ -489,10 +503,30 @@ bool emit_ray_query_trace_ray_inline_instruction(Converter::Impl &impl, const ll
 		origin[i] = impl.get_id_for_value(instruction->getOperand(5 + i));
 		direction[i] = impl.get_id_for_value(instruction->getOperand(9 + i));
 	}
-	init_op->add_id(impl.build_vector(builder.makeFloatType(32), origin, 3));
-	init_op->add_id(impl.get_id_for_value(instruction->getOperand(8)));
-	init_op->add_id(impl.build_vector(builder.makeFloatType(32), direction, 3));
-	init_op->add_id(impl.get_id_for_value(instruction->getOperand(12)));
+
+	spv::Id origin_id = impl.build_vector(builder.makeFloatType(32), origin, 3);
+	spv::Id tmin_id = impl.get_id_for_value(instruction->getOperand(8));
+	spv::Id direction_id = impl.build_vector(builder.makeFloatType(32), direction, 3);
+	spv::Id tmax_id = impl.get_id_for_value(instruction->getOperand(12));
+
+	if (llvm::isa<llvm::ConstantFP>(instruction->getOperand(8)) &&
+	    llvm::isa<llvm::ConstantFP>(instruction->getOperand(12)))
+	{
+		// This is statically UB in both D3D and Vulkan.
+		float fixed_tmin = llvm::cast<llvm::ConstantFP>(instruction->getOperand(8))->getValueAPF().convertToFloat();
+		float fixed_tmax = llvm::cast<llvm::ConstantFP>(instruction->getOperand(12))->getValueAPF().convertToFloat();
+		if (fixed_tmax < fixed_tmin)
+		{
+			// Force miss.
+			tmax_id = tmin_id;
+			init_op->set_argument(3, builder.makeUintConstant(0));
+		}
+	}
+
+	init_op->add_id(origin_id);
+	init_op->add_id(tmin_id);
+	init_op->add_id(direction_id);
+	init_op->add_id(tmax_id);
 
 	impl.add(init_op);
 
@@ -716,6 +750,20 @@ bool emit_hit_object_trace_ray_instruction(Converter::Impl &impl, const llvm::Ca
 
 	spv::Id tmin = impl.get_id_for_value(inst->getOperand(10));
 	spv::Id tmax = impl.get_id_for_value(inst->getOperand(14));
+
+	if (llvm::isa<llvm::ConstantFP>(inst->getOperand(10)) &&
+		llvm::isa<llvm::ConstantFP>(inst->getOperand(14)))
+	{
+		// This is statically UB in both D3D and Vulkan.
+		float fixed_tmin = llvm::cast<llvm::ConstantFP>(inst->getOperand(10))->getValueAPF().convertToFloat();
+		float fixed_tmax = llvm::cast<llvm::ConstantFP>(inst->getOperand(14))->getValueAPF().convertToFloat();
+		if (fixed_tmax < fixed_tmin)
+		{
+			// Force miss.
+			tmax = tmin;
+			instance_inclusion_mask = builder.makeUintConstant(0);
+		}
+	}
 
 	spv::Id ray_origin_vec = impl.build_vector(builder.makeFloatType(32), ray_origin, 3);
 	spv::Id ray_dir_vec = impl.build_vector(builder.makeFloatType(32), ray_dir, 3);
