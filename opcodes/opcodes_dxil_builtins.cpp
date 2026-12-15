@@ -1549,11 +1549,47 @@ bool analyze_dxil_instruction_primary_pass(Converter::Impl &impl, const llvm::Ca
 		break;
 
 	case DXIL::Op::RayQuery_TraceRayInline:
+	case DXIL::Op::RayQuery_Proceed:
+	case DXIL::Op::RayQuery_Abort:
+	case DXIL::Op::RayQuery_CandidateType:
+	case DXIL::Op::RayQuery_CommittedStatus:
+	case DXIL::Op::RayQuery_RayFlags:
+	case DXIL::Op::RayQuery_RayTMin:
+	case DXIL::Op::RayQuery_WorldRayDirection:
+	case DXIL::Op::RayQuery_WorldRayOrigin:
+	case DXIL::Op::RayQuery_CommitNonOpaqueTriangleHit:
+	case DXIL::Op::RayQuery_CommitProceduralPrimitiveHit:
+	case DXIL::Op::RayQuery_CandidateProceduralPrimitiveNonOpaque:
+	case DXIL::Op::RayQuery_CandidateTriangleRayT:
+	case DXIL::Op::RayQuery_CandidateInstanceIndex:
+	case DXIL::Op::RayQuery_CandidateInstanceID:
+	case DXIL::Op::RayQuery_CandidateGeometryIndex:
+	case DXIL::Op::RayQuery_CandidatePrimitiveIndex:
+	case DXIL::Op::RayQuery_CandidateObjectRayOrigin:
+	case DXIL::Op::RayQuery_CandidateObjectRayDirection:
+	case DXIL::Op::RayQuery_CandidateTriangleBarycentrics:
+	case DXIL::Op::RayQuery_CandidateTriangleFrontFace:
+	case DXIL::Op::RayQuery_CandidateInstanceContributionToHitGroupIndex:
+	case DXIL::Op::RayQuery_CandidateWorldToObject3x4:
+	case DXIL::Op::RayQuery_CandidateObjectToWorld3x4:
+	case DXIL::Op::RayQuery_CommittedRayT:
+	case DXIL::Op::RayQuery_CommittedInstanceIndex:
+	case DXIL::Op::RayQuery_CommittedInstanceID:
+	case DXIL::Op::RayQuery_CommittedGeometryIndex:
+	case DXIL::Op::RayQuery_CommittedPrimitiveIndex:
+	case DXIL::Op::RayQuery_CommittedObjectRayOrigin:
+	case DXIL::Op::RayQuery_CommittedObjectRayDirection:
+	case DXIL::Op::RayQuery_CommittedTriangleBarycentrics:
+	case DXIL::Op::RayQuery_CommittedTriangleFrontFace:
+	case DXIL::Op::RayQuery_CommittedInstanceContributionToHitGroupIndex:
+	case DXIL::Op::RayQuery_CommittedWorldToObject3x4:
+	case DXIL::Op::RayQuery_CommittedObjectToWorld3x4:
 	{
-		// Any ray query object being used must be initialized first with TraceRayInline,
-		// so there isn't much point in testing every instruction.
-
-		// If every TraceRayInline uses the same handle value, we can collapse all ray query
+		// Track all ray query consumers, not just TraceRayInline: a single TraceRayInline
+		// inside a loop over an array of RayQuery objects (e.g. for (i) q[i].TraceRayInline(...))
+		// has only one SSA handle value, while subsequent Proceed/Committed* operations reference
+		// distinct handle values and require distinct RayQueryHeap slots.
+		// If every ray query op uses the same handle value, we can collapse all ray query
 		// object allocations into one, since there cannot be concurrent, valid instances in flight.
 		auto *object = instruction->getOperand(1);
 
@@ -1570,19 +1606,22 @@ bool analyze_dxil_instruction_primary_pass(Converter::Impl &impl, const llvm::Ca
 		if (!value_is_ray_query(object))
 			impl.shader_analysis.ray_query.uses_non_direct_indexing = true;
 
-		// Primitive culling flag is implied, only analyze for Force2State flag.
-		// HLSL blocks any attempt to declare the Force2StateFlag unless SM 6.9 flag is also set.
-		// If OMM mode is forced, assume the Force2StateFlag can be passed through by some other means
-		// that HLSL compiler wouldn't be able to catch.
-
-		uint32_t sm_major = 0, sm_minor = 0;
-		Converter::Impl::get_shader_model(impl.bitcode_parser.get_module(), nullptr, &sm_major, &sm_minor);
-		bool is_legacy = sm_major * 100 + sm_minor < 609;
-
-		if (impl.shader_analysis.ray_query.requires_opacity_micromap_tracing ||
-			(is_legacy && impl.options.ray_query_force_omm_execution_mode_in_legacy_sm))
+		if (op == DXIL::Op::RayQuery_TraceRayInline)
 		{
-			analyze_ray_tracing_flags(impl, instruction->getOperand(3));
+			// Primitive culling flag is implied, only analyze for Force2State flag.
+			// HLSL blocks any attempt to declare the Force2StateFlag unless SM 6.9 flag is also set.
+			// If OMM mode is forced, assume the Force2StateFlag can be passed through by some other means
+			// that HLSL compiler wouldn't be able to catch.
+
+			uint32_t sm_major = 0, sm_minor = 0;
+			Converter::Impl::get_shader_model(impl.bitcode_parser.get_module(), nullptr, &sm_major, &sm_minor);
+			bool is_legacy = sm_major * 100 + sm_minor < 609;
+
+			if (impl.shader_analysis.ray_query.requires_opacity_micromap_tracing ||
+				(is_legacy && impl.options.ray_query_force_omm_execution_mode_in_legacy_sm))
+			{
+				analyze_ray_tracing_flags(impl, instruction->getOperand(3));
+			}
 		}
 		break;
 	}
