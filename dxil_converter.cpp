@@ -3891,7 +3891,7 @@ bool Converter::Impl::emit_resources()
 	auto &module = bitcode_parser.get_module();
 	auto *resource_meta = module.getNamedMetadata("dx.resources");
 	if (!resource_meta)
-		return true;
+		return emit_ray_query_globals();
 
 	auto *metas = resource_meta->getOperand(0);
 
