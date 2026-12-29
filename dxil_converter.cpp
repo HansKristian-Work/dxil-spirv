@@ -9323,7 +9323,7 @@ ConvertedFunction Converter::Impl::convert_entry_point()
 	spirv_module.set_instruction_instrumentation_info(options.instruction_instrumentation);
 
 	llvm::Function *func = get_entry_point_function(entry_point_meta);
-	if (!func || func->empty())
+	if (func && func->empty())
 	{
 		LOGE("Entry point function '%s' is declared but has no definition.\n",
 		     func ? get_function_name(func).c_str() : "unknown");
